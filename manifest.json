@@ -1,0 +1,10 @@
+{
+  "name": "My Mobile App",
+  "short_name": "My App",
+  "description": "My personal mobile web application",
+  "start_url": "/my-mobile-app/",
+  "scope": "/my-mobile-app/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#000000"
+}

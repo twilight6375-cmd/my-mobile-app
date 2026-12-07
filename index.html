@@ -35,6 +35,61 @@
             margin-bottom: 20px;
         }
 
+       /* 3 Porn Grid */
+        .porn-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            padding: 10px;
+        }
+
+        .porn-item {
+            background-color: #1a1a1a;
+            border-radius: 10px;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        .porn-item img {
+            width: 100%;
+            height: 140px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .porn-item p {
+            padding: 8px 5px;
+            font-size: 13px;
+            color: #ddd;
+        }
+
+        /* porn View Page */
+        .porn-view {
+            display: none;
+            padding: 15px;
+        }
+
+        .porn-view.active {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 15px;
+}
+
+.porn-view button,
+.porn-view h2 {
+    grid-column: 1 / -1;
+}
+
+.porn-view img {
+    width: 100%;
+    height: auto;
+    margin-bottom: 0;
+    border-radius: 8px;
+    display: block;
+}
+
+
         /* 3 Photos Grid */
         .manga-grid {
             display: grid;
@@ -254,10 +309,30 @@
     </div>
 
     <!-- Porn Section -->
+    
+    <!-- Porn Section -->
     <div id="porn" class="content">
         <h2>PORN</h2>
-        <p style="text-align:center;">Yahan Porn dikhenge</p>
+        <div class="porn-grid">
+
+
+
+
+            
+            
+            
+            
+            <div class="porn-item" onclick="openComic('porn1')">
+                <img src="https://drive.google.com/thumbnail?id=1Gs5Ogl_MyhI3Q4pXpgfFSiE4gKA-uqwI&sz=s4000" alt="Comic 3">
+                <p>Comatozze</p>
+            </div>
+
+
+
+
     </div>
+    </div>
+
 
     <!-- Leaks Section -->
     <div id="leaks" class="content">
@@ -936,6 +1011,23 @@
 
 
 -->
+
+
+
+
+
+
+    
+
+    <!-- porn View Pages -->
+<div id="porn1" class="porn-view">
+        <button class="back-btn" onclick="goBack()">← Back</button>
+        <h2>Comatozze</h2>
+
+
+
+    </div>
+
 
 
 

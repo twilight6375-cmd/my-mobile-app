@@ -322,7 +322,7 @@
             
             
             
-            <div class="porn-item" onclick="openComic('porn1')">
+            <div class="porn-item" onclick="openPorn('porn1')">
                 <img src="https://drive.google.com/thumbnail?id=1J4dR-bI8wkKXHoIOMACJFSGlPpm8tbNU&sz=s4000" alt="Front Cover">
                 <p>Comatozze</p>
             </div>
@@ -1126,6 +1126,16 @@
 
             // Show selected comic
             document.getElementById(comicId).classList.add('active');
+        }
+
+        function openPorn(pornId) {
+            // Hide all
+            document.querySelectorAll('.content, .comic-view, .porn-view').forEach(el => {
+                el.classList.remove('active');
+            });
+
+            // Show selected porn
+            document.getElementById(pornId).classList.add('active');
         }
 
         function goBack(section = "hentai") {

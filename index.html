@@ -1020,7 +1020,7 @@
     
 
     <!-- porn View Pages -->
-<div id="porn1" class="comic-view">
+<div id="porn1" class="porn-view">
         <button class="back-btn" onclick="goBack('porn')">← Back</button>
         <h2>Comatozze</h2>
 
@@ -1153,7 +1153,7 @@
 
         function goBack(section = "hentai") {
     // Sab hide karo
-    document.querySelectorAll('.content, .comic-view').forEach(el => {
+    document.querySelectorAll('.content, .porn-view, .comic-view').forEach(el => {
         el.classList.remove('active');
     });
 

@@ -1102,6 +1102,19 @@
     </div>
 
     <script>
+
+        window.addEventListener('popstate', function(event) {
+    const openComic = document.querySelector('.comic-view.active');
+    const openPorn = document.querySelector('.porn-view.active');
+
+    if (openComic) {
+        goBack('manga');
+        history.pushState(null, null, location.href);
+    } else if (openPorn) {
+        goBack('porn');
+        history.pushState(null, null, location.href);
+    }
+});
         function showSection(sectionId, element) {
             // Hide all content and comic views
             document.querySelectorAll('.content, .comic-view').forEach(el => {

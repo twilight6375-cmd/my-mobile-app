@@ -1275,271 +1275,367 @@
     </div>
 
     <script>
+    const VIEW_STORAGE_KEY = "pv_last_view_v1";
 
-        window.addEventListener('popstate', function(event) {
-    const openComic = document.querySelector('.comic-view.active');
-    const openPorn = document.querySelector('.porn-view.active');
-
-    if (openComic) {
-        goBack('manga');
-        history.pushState(null, null, location.href);
-    } else if (openPorn) {
-        goBack('porn');
-        history.pushState(null, null, location.href);
+    function saveViewState(type, id, parentSection = "hentai") {
+        try {
+            sessionStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify({
+                type,
+                id,
+                parentSection,
+                scrollY: window.scrollY || 0
+            }));
+        } catch (e) {}
     }
-});
-        function showSection(sectionId, element) {
-            // Hide all content and comic views
-            document.querySelectorAll('.content, .comic-view').forEach(el => {
-                el.classList.remove('active');
-            });
 
-            // Show selected section
-            document.getElementById(sectionId).classList.add('active');
-
-            // Update bottom nav active
-            document.querySelectorAll('.nav-item').forEach(item => {
-                item.classList.remove('active');
-            });
-            element.classList.add('active');
-        }
-
-        function openComic(comicId) {
-            // Hide all
-            document.querySelectorAll('.content, .comic-view').forEach(el => {
-                el.classList.remove('active');
-            });
-
-            // Show selected comic
-            document.getElementById(comicId).classList.add('active');
-        }
-
-        function openPorn(pornId) {
-            // Hide all
-            document.querySelectorAll('.content, .comic-view, .porn-view').forEach(el => {
-                el.classList.remove('active');
-            });
-
-            // Show selected porn
-            document.getElementById(pornId).classList.add('active');
-        }
-
-        function goBack(section = "hentai") {
-    // Sab hide karo
-    document.querySelectorAll('.content, .porn-view, .comic-view').forEach(el => {
-        el.classList.remove('active');
-    });
-
-    // Jo section bataya hai usko dikhao
-    document.getElementById(section).classList.add('active');
-
-    // Bottom navigation bhi update karo
-    document.querySelectorAll('.nav-item').forEach(item => {
-        item.classList.remove('active');
-    });
-
-    const navItem = document.querySelector(`.nav-item[onclick*="'${section}'"]`);
-    if (navItem) {
-        navItem.classList.add('active');
+    let scrollSaveTimer = null;
+    function scheduleScrollSave() {
+        clearTimeout(scrollSaveTimer);
+        scrollSaveTimer = setTimeout(() => {
+            try {
+                const raw = sessionStorage.getItem(VIEW_STORAGE_KEY);
+                const state = raw ? JSON.parse(raw) : { type: "section", id: "hentai", parentSection: "hentai" };
+                state.scrollY = window.scrollY || 0;
+                sessionStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+        }, 120);
     }
-        }
 
+    window.addEventListener("scroll", scheduleScrollSave, { passive: true });
 
-        /* ---------- Full-screen comic image viewer ---------- */
-        let viewerImages = [];
-        let viewerIndex = 0;
-
-        let zoomScale = 1;
-        let imageX = 0;
-        let imageY = 0;
-
-        let touchStartX = 0;
-        let touchStartY = 0;
-        let dragStartX = 0;
-        let dragStartY = 0;
-        let pinchStartDistance = 0;
-        let pinchStartScale = 1;
-        let pinchStartMidX = 0;
-        let pinchStartMidY = 0;
-        let gesture = "";
-
-        const viewer = document.getElementById("imageViewer");
-        const viewerStage = document.getElementById("viewerStage");
-        const viewerImage = document.getElementById("viewerImage");
-
-        // Clicking any page inside a comic opens that comic's images in the viewer.
-        document.querySelectorAll(".comic-view img").forEach((img) => {
-            img.addEventListener("click", () => {
-                const comic = img.closest(".comic-view");
-                viewerImages = Array.from(comic.querySelectorAll("img"))
-                    .filter(image => image.src && image.getAttribute("src") !== "page1.jpg")
-                    .map(image => image.src);
-
-                viewerIndex = viewerImages.indexOf(img.src);
-                if (viewerIndex < 0) viewerIndex = 0;
-                openImageViewer();
+    // ---------- Auto Lazy-Load Setup ----------
+    function prepareLazyImages(activeContainerId = "hentai") {
+        const containers = document.querySelectorAll(".content, .porn-view, .comic-view");
+        containers.forEach(container => {
+            if (container.id === activeContainerId) return;
+            container.querySelectorAll("img[src]").forEach(img => {
+                if (!img.dataset.src) {
+                    img.dataset.src = img.getAttribute("src");
+                    img.removeAttribute("src");
+                    img.setAttribute("loading", "lazy");
+                }
             });
         });
+    }
 
-        function openImageViewer() {
-            if (!viewerImages.length) return;
-            viewer.classList.add("open");
-            viewer.setAttribute("aria-hidden", "false");
-            document.body.style.overflow = "hidden";
-            renderViewerImage();
+    function loadImagesIn(containerId) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+
+        container.querySelectorAll("img[data-src]").forEach(img => {
+            img.setAttribute("src", img.dataset.src);
+            img.removeAttribute("data-src");
+        });
+    }
+
+    function setNavActive(sectionId) {
+        document.querySelectorAll(".nav-item").forEach(item => {
+            item.classList.remove("active");
+        });
+        const navItem = document.querySelector(`.nav-item[onclick*="'${sectionId}'"]`);
+        if (navItem) navItem.classList.add("active");
+    }
+
+    // ---------- Navigation & Back Button ----------
+    window.addEventListener("popstate", function () {
+        const openComicEl = document.querySelector(".comic-view.active");
+        const openPornEl = document.querySelector(".porn-view.active");
+
+        if (openComicEl) {
+            goBack("manga");
+            history.pushState(null, null, location.href);
+        } else if (openPornEl) {
+            goBack("porn");
+            history.pushState(null, null, location.href);
+        }
+    });
+
+    function showSection(sectionId, element, options = {}) {
+        const { save = true, scrollY = 0 } = options;
+
+        document.querySelectorAll(".content, .comic-view, .porn-view").forEach(el => {
+            el.classList.remove("active");
+        });
+
+        const target = document.getElementById(sectionId);
+        if (!target) return;
+
+        target.classList.add("active");
+        loadImagesIn(sectionId);
+
+        document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
+        if (element) {
+            element.classList.add("active");
+        } else {
+            setNavActive(sectionId);
         }
 
-        function closeImageViewer() {
-            viewer.classList.remove("open");
-            viewer.setAttribute("aria-hidden", "true");
-            viewerImage.src = "";
-            document.body.style.overflow = "";
-            resetImageZoom();
+        window.scrollTo(0, scrollY);
+        if (save) saveViewState("section", sectionId, sectionId);
+    }
+
+    function openComic(comicId, options = {}) {
+        const { save = true, scrollY = 0 } = options;
+
+        document.querySelectorAll(".content, .comic-view, .porn-view").forEach(el => {
+            el.classList.remove("active");
+        });
+
+        const target = document.getElementById(comicId);
+        if (!target) return;
+
+        target.classList.add("active");
+        loadImagesIn(comicId);
+        setNavActive("manga");
+
+        window.scrollTo(0, scrollY);
+        if (save) saveViewState("comic", comicId, "manga");
+    }
+
+    function openPorn(pornId, options = {}) {
+        const { save = true, scrollY = 0 } = options;
+
+        document.querySelectorAll(".content, .comic-view, .porn-view").forEach(el => {
+            el.classList.remove("active");
+        });
+
+        const target = document.getElementById(pornId);
+        if (!target) return;
+
+        target.classList.add("active");
+        loadImagesIn(pornId);
+        setNavActive("porn");
+
+        window.scrollTo(0, scrollY);
+        if (save) saveViewState("porn", pornId, "porn");
+    }
+
+    function goBack(section = "hentai") {
+        showSection(section, null, { save: true, scrollY: 0 });
+    }
+
+    function restoreSavedView() {
+        let saved = null;
+        try {
+            const raw = sessionStorage.getItem(VIEW_STORAGE_KEY);
+            if (raw) saved = JSON.parse(raw);
+        } catch (e) {}
+
+        const initialId = (saved && saved.id && document.getElementById(saved.id))
+            ? saved.id
+            : "hentai";
+
+        // Pehle baaki views ko data-src mein shift karo taaki initial load na ho
+        prepareLazyImages(initialId);
+
+        if (!saved || !document.getElementById(saved.id)) {
+            loadImagesIn("hentai");
+            return;
         }
 
-        function renderViewerImage() {
-            if (!viewerImages.length) return;
-            resetImageZoom();
-            viewerImage.src = viewerImages[viewerIndex];
-            document.getElementById("viewerCounter").textContent =
-                `${viewerIndex + 1} / ${viewerImages.length}`;
-            document.getElementById("viewerPrev").disabled = viewerIndex === 0;
-            document.getElementById("viewerNext").disabled =
-                viewerIndex === viewerImages.length - 1;
+        const y = Number(saved.scrollY) || 0;
+        if (saved.type === "comic") {
+            openComic(saved.id, { save: false, scrollY: y });
+        } else if (saved.type === "porn") {
+            openPorn(saved.id, { save: false, scrollY: y });
+        } else {
+            showSection(saved.id, null, { save: false, scrollY: y });
         }
 
-        function showNextImage() {
-            if (viewerIndex >= viewerImages.length - 1) return;
-            viewerIndex++;
-            renderViewerImage();
+        // Layout/images settle hone ke baad ek baar aur position adjust
+        requestAnimationFrame(() => window.scrollTo(0, y));
+    }
+
+    restoreSavedView();
+
+    /* ---------- Full-screen comic image viewer ---------- */
+    let viewerImages = [];
+    let viewerIndex = 0;
+
+    let zoomScale = 1;
+    let imageX = 0;
+    let imageY = 0;
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let pinchStartDistance = 0;
+    let pinchStartScale = 1;
+    let pinchStartMidX = 0;
+    let pinchStartMidY = 0;
+    let gesture = "";
+
+    const viewer = document.getElementById("imageViewer");
+    const viewerStage = document.getElementById("viewerStage");
+    const viewerImage = document.getElementById("viewerImage");
+
+    document.querySelectorAll(".comic-view img").forEach((img) => {
+        img.addEventListener("click", () => {
+            const comic = img.closest(".comic-view");
+            loadImagesIn(comic.id);
+
+            viewerImages = Array.from(comic.querySelectorAll("img"))
+                .map(image => image.dataset.src || image.getAttribute("src"))
+                .filter(src => src && src !== "page1.jpg");
+
+            const clickedSrc = img.dataset.src || img.getAttribute("src");
+            viewerIndex = viewerImages.indexOf(clickedSrc);
+            if (viewerIndex < 0) viewerIndex = 0;
+            openImageViewer();
+        });
+    });
+
+    function openImageViewer() {
+        if (!viewerImages.length) return;
+        viewer.classList.add("open");
+        viewer.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+        renderViewerImage();
+    }
+
+    function closeImageViewer() {
+        viewer.classList.remove("open");
+        viewer.setAttribute("aria-hidden", "true");
+        viewerImage.src = "";
+        document.body.style.overflow = "";
+        resetImageZoom();
+    }
+
+    function renderViewerImage() {
+        if (!viewerImages.length) return;
+        resetImageZoom();
+        viewerImage.src = viewerImages[viewerIndex];
+        document.getElementById("viewerCounter").textContent =
+            `${viewerIndex + 1} / ${viewerImages.length}`;
+        document.getElementById("viewerPrev").disabled = viewerIndex === 0;
+        document.getElementById("viewerNext").disabled =
+            viewerIndex === viewerImages.length - 1;
+    }
+
+    function showNextImage() {
+        if (viewerIndex >= viewerImages.length - 1) return;
+        viewerIndex++;
+        renderViewerImage();
+    }
+
+    function showPreviousImage() {
+        if (viewerIndex <= 0) return;
+        viewerIndex--;
+        renderViewerImage();
+    }
+
+    function resetImageZoom() {
+        zoomScale = 1;
+        imageX = 0;
+        imageY = 0;
+        applyImageTransform();
+    }
+
+    function applyImageTransform() {
+        viewerImage.style.transform =
+            `translate(${imageX}px, ${imageY}px) scale(${zoomScale})`;
+    }
+
+    function getTouchDistance(touches) {
+        const dx = touches[0].clientX - touches[1].clientX;
+        const dy = touches[0].clientY - touches[1].clientY;
+        return Math.hypot(dx, dy);
+    }
+
+    function getTouchMidpoint(touches) {
+        return {
+            x: (touches[0].clientX + touches[1].clientX) / 2,
+            y: (touches[0].clientY + touches[1].clientY) / 2
+        };
+    }
+
+    function limitImagePosition() {
+        const stageRect = viewerStage.getBoundingClientRect();
+        const imageRect = viewerImage.getBoundingClientRect();
+        const maxX = Math.max(0, (imageRect.width - stageRect.width) / 2);
+        const maxY = Math.max(0, (imageRect.height - stageRect.height) / 2);
+        imageX = Math.max(-maxX, Math.min(maxX, imageX));
+        imageY = Math.max(-maxY, Math.min(maxY, imageY));
+    }
+
+    viewerStage.addEventListener("touchstart", (event) => {
+        if (event.touches.length === 2) {
+            gesture = "pinch";
+            pinchStartDistance = getTouchDistance(event.touches);
+            pinchStartScale = zoomScale;
+            const midpoint = getTouchMidpoint(event.touches);
+            pinchStartMidX = midpoint.x;
+            pinchStartMidY = midpoint.y;
+        } else if (event.touches.length === 1) {
+            touchStartX = event.touches[0].clientX;
+            touchStartY = event.touches[0].clientY;
+            dragStartX = imageX;
+            dragStartY = imageY;
+            gesture = zoomScale > 1 ? "drag" : "swipe";
         }
+    }, { passive: true });
 
-        function showPreviousImage() {
-            if (viewerIndex <= 0) return;
-            viewerIndex--;
-            renderViewerImage();
-        }
-
-        function resetImageZoom() {
-            zoomScale = 1;
-            imageX = 0;
-            imageY = 0;
-            applyImageTransform();
-        }
-
-        function applyImageTransform() {
-            viewerImage.style.transform =
-                `translate(${imageX}px, ${imageY}px) scale(${zoomScale})`;
-        }
-
-        function getTouchDistance(touches) {
-            const dx = touches[0].clientX - touches[1].clientX;
-            const dy = touches[0].clientY - touches[1].clientY;
-            return Math.hypot(dx, dy);
-        }
-
-        function getTouchMidpoint(touches) {
-            return {
-                x: (touches[0].clientX + touches[1].clientX) / 2,
-                y: (touches[0].clientY + touches[1].clientY) / 2
-            };
-        }
-
-        function limitImagePosition() {
-            const stageRect = viewerStage.getBoundingClientRect();
-            const imageRect = viewerImage.getBoundingClientRect();
-            const scaledWidth = imageRect.width;
-            const scaledHeight = imageRect.height;
-
-            const maxX = Math.max(0, (scaledWidth - stageRect.width) / 2);
-            const maxY = Math.max(0, (scaledHeight - stageRect.height) / 2);
-
-            imageX = Math.max(-maxX, Math.min(maxX, imageX));
-            imageY = Math.max(-maxY, Math.min(maxY, imageY));
-        }
-
-        viewerStage.addEventListener("touchstart", (event) => {
-            if (event.touches.length === 2) {
-                gesture = "pinch";
-                pinchStartDistance = getTouchDistance(event.touches);
-                pinchStartScale = zoomScale;
+    viewerStage.addEventListener("touchmove", (event) => {
+        if (event.cancelable) event.preventDefault();
+        if (event.touches.length === 2) {
+            gesture = "pinch";
+            const distance = getTouchDistance(event.touches);
+            if (pinchStartDistance > 0) {
+                zoomScale = Math.max(1, Math.min(5, pinchStartScale * distance / pinchStartDistance));
                 const midpoint = getTouchMidpoint(event.touches);
-                pinchStartMidX = midpoint.x;
-                pinchStartMidY = midpoint.y;
-            } else if (event.touches.length === 1) {
-                touchStartX = event.touches[0].clientX;
-                touchStartY = event.touches[0].clientY;
-                dragStartX = imageX;
-                dragStartY = imageY;
-                gesture = zoomScale > 1 ? "drag" : "swipe";
-            }
-        }, { passive: true });
-
-        viewerStage.addEventListener("touchmove", (event) => {
-            if (event.cancelable) event.preventDefault();
-
-            if (event.touches.length === 2) {
-                gesture = "pinch";
-                const distance = getTouchDistance(event.touches);
-                if (pinchStartDistance > 0) {
-                    zoomScale = Math.max(1, Math.min(5,
-                        pinchStartScale * distance / pinchStartDistance));
-
-                    const midpoint = getTouchMidpoint(event.touches);
-                    if (zoomScale === 1) {
-                        imageX = 0;
-                        imageY = 0;
-                    } else {
-                        imageX += midpoint.x - pinchStartMidX;
-                        imageY += midpoint.y - pinchStartMidY;
-                    }
-                    limitImagePosition();
-                    applyImageTransform();
+                if (zoomScale === 1) {
+                    imageX = 0;
+                    imageY = 0;
+                } else {
+                    imageX += midpoint.x - pinchStartMidX;
+                    imageY += midpoint.y - pinchStartMidY;
                 }
-            } else if (event.touches.length === 1 && zoomScale > 1 && gesture === "drag") {
-                imageX = dragStartX + event.touches[0].clientX - touchStartX;
-                imageY = dragStartY + event.touches[0].clientY - touchStartY;
                 limitImagePosition();
                 applyImageTransform();
             }
-        }, { passive: false });
+        } else if (event.touches.length === 1 && zoomScale > 1 && gesture === "drag") {
+            imageX = dragStartX + event.touches[0].clientX - touchStartX;
+            imageY = dragStartY + event.touches[0].clientY - touchStartY;
+            limitImagePosition();
+            applyImageTransform();
+        }
+    }, { passive: false });
 
-        viewerStage.addEventListener("touchend", (event) => {
-            if (event.touches.length === 0) {
-                if (gesture === "swipe" && zoomScale === 1 && event.changedTouches.length) {
-                    const touch = event.changedTouches[0];
-                    const dx = touch.clientX - touchStartX;
-                    const dy = touch.clientY - touchStartY;
-
-                    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
-                        const direction = document.getElementById("swipeDirection").value;
-                        if (direction === "left") {
-                            dx < 0 ? showNextImage() : showPreviousImage();
-                        } else {
-                            dx > 0 ? showNextImage() : showPreviousImage();
-                        }
+    viewerStage.addEventListener("touchend", (event) => {
+        if (event.touches.length === 0) {
+            if (gesture === "swipe" && zoomScale === 1 && event.changedTouches.length) {
+                const touch = event.changedTouches[0];
+                const dx = touch.clientX - touchStartX;
+                const dy = touch.clientY - touchStartY;
+                if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+                    const direction = document.getElementById("swipeDirection").value;
+                    if (direction === "left") {
+                        dx < 0 ? showNextImage() : showPreviousImage();
+                    } else {
+                        dx > 0 ? showNextImage() : showPreviousImage();
                     }
                 }
-                gesture = "";
-                pinchStartDistance = 0;
-            } else if (event.touches.length === 1) {
-                // Do not interpret the finger remaining after a pinch as a page swipe.
-                gesture = "none";
-                touchStartX = event.touches[0].clientX;
-                touchStartY = event.touches[0].clientY;
-                dragStartX = imageX;
-                dragStartY = imageY;
             }
-        }, { passive: true });
+            gesture = "";
+            pinchStartDistance = 0;
+        } else if (event.touches.length === 1) {
+            gesture = "none";
+            touchStartX = event.touches[0].clientX;
+            touchStartY = event.touches[0].clientY;
+            dragStartX = imageX;
+            dragStartY = imageY;
+        }
+    }, { passive: true });
 
-        document.addEventListener("keydown", (event) => {
-            if (!viewer.classList.contains("open")) return;
-            if (event.key === "Escape") closeImageViewer();
-            if (event.key === "ArrowRight") showNextImage();
-            if (event.key === "ArrowLeft") showPreviousImage();
-        });
-
+    document.addEventListener("keydown", (event) => {
+        if (!viewer.classList.contains("open")) return;
+        if (event.key === "Escape") closeImageViewer();
+        if (event.key === "ArrowRight") showNextImage();
+        if (event.key === "ArrowLeft") showPreviousImage();
+    });
     </script>
+    
     <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

@@ -2,10 +2,26 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Private Viewer</title>
     <link rel="manifest" href="./manifest.json">
     <style>
+
+        body,
+.content,
+.porn-view,
+.comic-view,
+.bottom-nav {
+    touch-action: pan-y;
+}
+
+/* Full-screen viewer ke andar pinch-zoom aur drag chalte rahein */
+#imageViewer,
+#viewerStage,
+#viewerImage {
+    touch-action: none;
+}
+        
         * {
             margin: 0;
             padding: 0;
@@ -1634,6 +1650,17 @@
         if (event.key === "ArrowRight") showNextImage();
         if (event.key === "ArrowLeft") showPreviousImage();
     });
+
+        window.addEventListener("wheel", (e) => {
+    if (e.ctrlKey) e.preventDefault();
+}, { passive: false });
+
+window.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && ["+", "-", "=", "0"].includes(e.key)) {
+        e.preventDefault();
+    }
+});
+
     </script>
     
     <script>

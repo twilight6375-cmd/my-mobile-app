@@ -149,6 +149,100 @@
             color: #ddd;
         }
 
+        .search-fab {
+    position: fixed;
+    right: 16px;
+    bottom: 82px; /* bottom-nav ke upar */
+    z-index: 1500;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 0;
+    background: #ff4d6d;
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.search-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    background: rgba(0, 0, 0, 0.85);
+    padding: 18px;
+}
+
+.search-modal.open {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+.search-box {
+    width: 100%;
+    max-width: 520px;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 24px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.search-top {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.search-top input {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #444;
+    background: #0f0f0f;
+    color: #fff;
+    font-size: 15px;
+}
+
+.search-top button {
+    padding: 0 14px;
+    border: 0;
+    border-radius: 8px;
+    background: #333;
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.search-results {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.search-item {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #242424;
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+}
+
+.search-item span {
+    color: #ff758f;
+    font-size: 12px;
+}
+
         /* porn View Page */
         .porn-view {
             display: none;
@@ -404,6 +498,18 @@
         <div id="pinError" class="pin-error"></div>
     </div>
     </div>
+
+    <button type="button" class="search-fab" onclick="openSearchModal()" aria-label="Search">🔍</button>
+
+<div id="searchModal" class="search-modal" aria-hidden="true">
+    <div class="search-box">
+        <div class="search-top">
+            <input id="searchInput" type="text" placeholder="Search Porn, Manga, Comic..." oninput="runSearch()">
+            <button type="button" onclick="closeSearchModal()">✕</button>
+        </div>
+        <div id="searchResults" class="search-results"></div>
+    </div>
+</div>
 
 
 
@@ -1944,6 +2050,88 @@ document.getElementById("pinInput")?.addEventListener("keydown", (e) => {
 });
 
 applyPinLockState();
+
+
+        function collectSearchItems() {
+    const items = [];
+
+    document.querySelectorAll(".porn-item").forEach(el => {
+        const title = (el.querySelector("p")?.textContent || "").trim();
+        const onclickAttr = el.getAttribute("onclick") || "";
+        const match = onclickAttr.match(/openPorn\('([^']+)'\)/);
+        if (title && match) {
+            items.push({ type: "PORN", title, targetId: match[1], openFn: "porn" });
+        }
+    });
+
+    document.querySelectorAll(".manga-item").forEach(el => {
+        const title = (el.querySelector("p")?.textContent || "").trim();
+        const onclickAttr = el.getAttribute("onclick") || "";
+        const match = onclickAttr.match(/openComic\('([^']+)'\)/);
+        if (title && match) {
+            items.push({ type: "MANGA", title, targetId: match[1], openFn: "comic" });
+        }
+    });
+
+    return items;
+}
+
+const SEARCH_INDEX = collectSearchItems();
+
+function openSearchModal() {
+    const modal = document.getElementById("searchModal");
+    const input = document.getElementById("searchInput");
+    if (!modal || !input) return;
+
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+    input.value = "";
+    runSearch();
+    setTimeout(() => input.focus(), 50);
+}
+
+function closeSearchModal() {
+    const modal = document.getElementById("searchModal");
+    if (!modal) return;
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
+}
+
+function runSearch() {
+    const q = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
+    const resultsEl = document.getElementById("searchResults");
+    if (!resultsEl) return;
+
+    const matches = q
+        ? SEARCH_INDEX.filter(item => item.title.toLowerCase().includes(q))
+        : SEARCH_INDEX;
+
+    resultsEl.innerHTML = "";
+
+    if (!matches.length) {
+        resultsEl.innerHTML = `<div class="search-item">Kuch nahi mila</div>`;
+        return;
+    }
+
+    matches.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "search-item";
+        row.innerHTML = `<strong>${item.title}</strong><span>${item.type}</span>`;
+        row.addEventListener("click", () => {
+            closeSearchModal();
+            if (item.openFn === "comic") {
+                openComic(item.targetId);
+            } else {
+                openPorn(item.targetId);
+            }
+        });
+        resultsEl.appendChild(row);
+    });
+}
+
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeSearchModal();
+});
 
     </script>
     

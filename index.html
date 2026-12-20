@@ -53,6 +53,74 @@
             margin-bottom: 20px;
         }
 
+        .pin-lock {
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    background: #0f0f0f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.pin-lock.unlocked {
+    display: none;
+}
+
+.pin-box {
+    width: 100%;
+    max-width: 320px;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 14px;
+    padding: 24px 20px;
+    text-align: center;
+}
+
+.pin-box h3 {
+    color: #ff4d6d;
+    margin-bottom: 6px;
+    font-size: 22px;
+}
+
+.pin-hint {
+    color: #aaa;
+    font-size: 13px;
+    margin-bottom: 16px;
+}
+
+.pin-box input {
+    width: 100%;
+    padding: 12px;
+    font-size: 22px;
+    letter-spacing: 10px;
+    text-align: center;
+    border-radius: 8px;
+    border: 1px solid #444;
+    background: #0f0f0f;
+    color: #fff;
+    margin-bottom: 12px;
+}
+
+.pin-box button {
+    width: 100%;
+    padding: 11px;
+    border: 0;
+    border-radius: 8px;
+    background: #ff4d6d;
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.pin-error {
+    color: #ff758f;
+    font-size: 13px;
+    min-height: 18px;
+    margin-top: 10px;
+}
+
        /* 3 Porn Grid */
         .porn-grid {
             display: grid;
@@ -319,6 +387,23 @@
     </style>
 </head>
 <body>
+
+    <div id="pinLock" class="pin-lock" aria-modal="true" role="dialog">
+    <div class="pin-box">
+        <h3>Enter PIN</h3>
+        <p class="pin-hint">4-character PIN daalein</p>
+        <input
+            id="pinInput"
+            type="password"
+            maxlength="4"
+            autocomplete="off"
+            autocapitalize="off"
+            placeholder="••••"
+        >
+        <button type="button" onclick="unlockWithPin()">Unlock</button>
+        <div id="pinError" class="pin-error"></div>
+    </div>
+    </div>
 
 
 
@@ -1808,6 +1893,57 @@ window.addEventListener("keydown", (e) => {
         e.preventDefault();
     }
 });
+
+        const REQUIRED_PIN = "1234"; // Apna 4-character/digit PIN yahan set karein
+const PIN_SESSION_KEY = "pv_unlocked_v1";
+
+function isPinUnlocked() {
+    try {
+        return sessionStorage.getItem(PIN_SESSION_KEY) === "1";
+    } catch (e) {
+        return false;
+    }
+}
+
+function applyPinLockState() {
+    const lockEl = document.getElementById("pinLock");
+    const inputEl = document.getElementById("pinInput");
+    if (!lockEl) return;
+
+    if (isPinUnlocked()) {
+        lockEl.classList.add("unlocked");
+        document.body.style.overflow = "";
+    } else {
+        lockEl.classList.remove("unlocked");
+        document.body.style.overflow = "hidden";
+        setTimeout(() => inputEl && inputEl.focus(), 50);
+    }
+}
+
+function unlockWithPin() {
+    const inputEl = document.getElementById("pinInput");
+    const errorEl = document.getElementById("pinError");
+    if (!inputEl) return;
+
+    const entered = inputEl.value.trim();
+    if (entered === REQUIRED_PIN) {
+        try {
+            sessionStorage.setItem(PIN_SESSION_KEY, "1");
+        } catch (e) {}
+        if (errorEl) errorEl.textContent = "";
+        inputEl.value = "";
+        applyPinLockState();
+    } else {
+        if (errorEl) errorEl.textContent = "Galat PIN. Dobara try karein.";
+        inputEl.select();
+    }
+}
+
+document.getElementById("pinInput")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") unlockWithPin();
+});
+
+applyPinLockState();
 
     </script>
     

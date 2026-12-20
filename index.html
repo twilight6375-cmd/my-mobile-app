@@ -2133,6 +2133,27 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeSearchModal();
 });
 
+        // Kisi bhi grid (.porn-grid, .manga-grid, etc.) ke cards ko random order mein shuffle karta hai
+function shuffleGridItems(container) {
+    if (!container) return;
+    const items = Array.from(container.children);
+    for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [items[i], items[j]] = [items[j], items[i]];
+    }
+    items.forEach(item => container.appendChild(item));
+}
+
+// Page ke saare sections ke andar wale grids ko shuffle karne ke liye
+function shuffleAllSections() {
+    document.querySelectorAll('.porn-grid, .manga-grid').forEach(grid => {
+        shuffleGridItems(grid);
+    });
+}
+
+// Page load hote hi ek baar shuffle chalao
+shuffleAllSections();
+
     </script>
     
     <script>
